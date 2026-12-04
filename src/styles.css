@@ -265,9 +265,9 @@ kbd {
 .far-wrap { background: transparent; border: none; }
 .far-label {
   display: block; transform: translate(-50%, -170%);
-  padding: 2px 6px; border-radius: 5px;
-  background: #2a1214e6; border: 1px solid #ff5d5d88;
+  padding: 0; background: transparent; border: none;
   color: #ff9b9b; font: 600 10px var(--sans); white-space: nowrap;
+  text-shadow: 0 1px 3px #000, 0 0 5px #000;
 }
 
 .measure-dot { background: transparent; border: none; box-shadow: none; }

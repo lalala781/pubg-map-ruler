@@ -8,7 +8,12 @@
       "image": "maps/erangel.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 549742
+      "bytes": 549742,
+      "images": {
+        "low": "maps/erangel-512.webp",
+        "mid": "maps/erangel-1024.webp",
+        "high": "maps/erangel.webp"
+      }
     },
     {
       "id": "miramar",
@@ -18,7 +23,12 @@
       "image": "maps/miramar.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 889030
+      "bytes": 889030,
+      "images": {
+        "low": "maps/miramar-512.webp",
+        "mid": "maps/miramar-1024.webp",
+        "high": "maps/miramar.webp"
+      }
     },
     {
       "id": "taego",
@@ -28,7 +38,12 @@
       "image": "maps/taego.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 618598
+      "bytes": 618598,
+      "images": {
+        "low": "maps/taego-512.webp",
+        "mid": "maps/taego-1024.webp",
+        "high": "maps/taego.webp"
+      }
     },
     {
       "id": "deston",
@@ -38,7 +53,12 @@
       "image": "maps/deston.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 690882
+      "bytes": 690882,
+      "images": {
+        "low": "maps/deston-512.webp",
+        "mid": "maps/deston-1024.webp",
+        "high": "maps/deston.webp"
+      }
     },
     {
       "id": "rondo",
@@ -48,7 +68,12 @@
       "image": "maps/rondo.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 1027042
+      "bytes": 1027042,
+      "images": {
+        "low": "maps/rondo-512.webp",
+        "mid": "maps/rondo-1024.webp",
+        "high": "maps/rondo.webp"
+      }
     },
     {
       "id": "vikendi",
@@ -58,7 +83,12 @@
       "image": "maps/vikendi.webp",
       "width": 2048,
       "height": 2048,
-      "bytes": 753058
+      "bytes": 753058,
+      "images": {
+        "low": "maps/vikendi-512.webp",
+        "mid": "maps/vikendi-1024.webp",
+        "high": "maps/vikendi.webp"
+      }
     }
   ],
   "generatedAt": "2026-12-04T09:25:13.322Z",

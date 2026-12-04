@@ -13,6 +13,7 @@ interface MapInfo {
   width: number;
   height: number;
   bytes?: number;
+  images?: { low: string; mid: string; high: string };
 }
 
 type RoomType = 'key' | 'no-key' | 'security-door';
@@ -275,8 +276,11 @@ function initViewer(info: MapInfo): void {
   if (gp) { gp.style.zIndex = '450'; gp.style.pointerEvents = 'none'; }
 
   const bounds = L.latLngBounds([0, 0], [info.height, info.width]);
+  const images = info.images || { low: info.image, mid: info.image, high: info.image };
   $('mapLoading').classList.add('show');
-  const overlay = L.imageOverlay(info.image, bounds, { className: 'map-image' }).addTo(map);
+
+  // 三级渐进加载：先出 512 低清占位，再换 1024，最后 2048 高清
+  const overlay = L.imageOverlay(images.low, bounds, { className: 'map-image' }).addTo(map);
   const imgEl = overlay.getElement();
   if (imgEl) {
     imgEl.setAttribute('fetchpriority', 'high');
@@ -287,12 +291,48 @@ function initViewer(info: MapInfo): void {
     $('map').style.opacity = '1';
     $('mapLoading').classList.remove('show');
   };
+  const hdChip = $('hudHd');
+  let progressiveStarted = false;
+  const startProgressive = (): void => {
+    if (progressiveStarted || token !== state.loadToken) return;
+    progressiveStarted = true;
+    if (images.low !== images.mid || images.mid !== images.high) hdChip.hidden = false;
+
+    const load = (url: string, onDone?: () => void): void => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = () => {
+        if (token !== state.loadToken) return;
+        overlay.setUrl(url);
+        onDone?.();
+      };
+      im.onerror = () => onDone?.();
+      im.src = url;
+    };
+
+    if (images.mid !== images.low) {
+      load(images.mid, () => {
+        if (images.high !== images.mid) {
+          load(images.high, () => { if (token === state.loadToken) hdChip.hidden = true; });
+        } else {
+          hdChip.hidden = true;
+        }
+      });
+    } else {
+      load(images.high, () => { if (token === state.loadToken) hdChip.hidden = true; });
+    }
+  };
+
+  overlay.once('load', () => {
+    hideLoading();
+    startProgressive();
+  });
   overlay.on('load', hideLoading);
   overlay.on('error', () => {
     hideLoading();
     toast('地图图片加载失败，请检查 public/maps', 'err');
   });
-  window.setTimeout(hideLoading, 8000);
+  window.setTimeout(hideLoading, 5000);
 
   map.fitBounds(bounds, { padding: [12, 12] });
   const fitted = map.getZoom();

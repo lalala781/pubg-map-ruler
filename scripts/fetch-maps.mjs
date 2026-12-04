@@ -89,15 +89,28 @@ async function processMap(m) {
     .resize({ width, kernel: 'lanczos3' })
     .webp({ quality: 82, effort: 5 })
     .toFile(outFile);
+  // 低清 / 中清占位图，用于三级渐进加载
+  const lowFile = path.join(OUT, `${m.id}-512.webp`);
+  const midFile = path.join(OUT, `${m.id}-1024.webp`);
+  await sharp(outFile).resize({ width: 512, kernel: 'lanczos3' }).webp({ quality: 70, effort: 5 }).toFile(lowFile);
+  await sharp(outFile).resize({ width: 1024, kernel: 'lanczos3' }).webp({ quality: 75, effort: 5 }).toFile(midFile);
+
   const outMeta = await sharp(outFile).metadata();
   const size = (await stat(outFile)).size;
-  console.log(`[done] ${m.id}: ${meta.width}x${meta.height} -> ${outMeta.width}x${outMeta.height} ${(size / 1048576).toFixed(2)}MB`);
+  const lowSize = (await stat(lowFile)).size;
+  const midSize = (await stat(midFile)).size;
+  console.log(`[done] ${m.id}: ${meta.width}->${outMeta.width}, 512:${(lowSize/1024).toFixed(0)}KB 1024:${(midSize/1024).toFixed(0)}KB 高清:${(size/1048576).toFixed(2)}MB`);
   return {
     id: m.id,
     name: m.name,
     en: m.en,
     sizeM: m.sizeM,
     image: `maps/${m.id}.webp`,
+    images: {
+      low: `maps/${m.id}-512.webp`,
+      mid: `maps/${m.id}-1024.webp`,
+      high: `maps/${m.id}.webp`,
+    },
     width: outMeta.width,
     height: outMeta.height,
     bytes: size,
