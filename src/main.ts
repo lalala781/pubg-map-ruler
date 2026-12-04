@@ -410,11 +410,11 @@ function renderMeasure(): void {
 
   markerA = L.marker(imgToLatLng(state.a), {
     icon: dotIcon(),
-    draggable: true,
+    // 起点固定，避免误拖导致整圈射程一起移动；要换起点点第三下
+    draggable: false,
     zIndexOffset: 1000,
     autoPan: true,
   }).addTo(measureLayer);
-  bindDrag(markerA, 'a');
 
   if (!state.b) return;
   markerB = L.marker(imgToLatLng(state.b), {
@@ -560,7 +560,7 @@ function updatePanel(): void {
       $('hintText').textContent = '点击地图选择起点';
       $('hint').classList.add('show');
     } else if (info && a && !b) {
-      $('hintText').textContent = '再点一下终点';
+      $('hintText').textContent = '再点一下终点（点第三下可重新选起点）';
       $('hint').classList.add('show');
     } else {
       $('hint').classList.remove('show');
