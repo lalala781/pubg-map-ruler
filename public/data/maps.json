@@ -1,0 +1,66 @@
+{
+  "maps": [
+    {
+      "id": "erangel",
+      "name": "艾伦格",
+      "en": "Erangel",
+      "sizeM": 8000,
+      "image": "maps/erangel.webp",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 2279528
+    },
+    {
+      "id": "miramar",
+      "name": "米拉玛",
+      "en": "Miramar",
+      "sizeM": 8000,
+      "image": "maps/miramar.webp",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 3451366
+    },
+    {
+      "id": "taego",
+      "name": "泰戈",
+      "en": "Taego",
+      "sizeM": 8000,
+      "image": "maps/taego.webp",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 2477034
+    },
+    {
+      "id": "deston",
+      "name": "德斯顿",
+      "en": "Deston",
+      "sizeM": 8000,
+      "image": "maps/deston.webp",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 2287608
+    },
+    {
+      "id": "rondo",
+      "name": "荣都",
+      "en": "Rondo",
+      "sizeM": 8000,
+      "image": "maps/rondo.webp",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 4190548
+    },
+    {
+      "id": "vikendi",
+      "name": "维寒迪",
+      "en": "Vikendi",
+      "sizeM": 8000,
+      "image": "maps/vikendi.webp",
+      "width": 4096,
+      "height": 4096,
+      "bytes": 2856834
+    }
+  ],
+  "generatedAt": "2026-12-04T08:48:27.528Z",
+  "lowRes": false
+}

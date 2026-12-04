@@ -1,0 +1,30 @@
+{
+  "name": "pubg-map-ruler",
+  "version": "0.1.0",
+  "description": "PUBG 8x8km 地图 A→B 直线测距与密室点位工具（纯前端静态站）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "fetch-maps": "node scripts/fetch-maps.mjs",
+    "fetch-secrets": "node scripts/fetch-secrets.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
