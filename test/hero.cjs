@@ -26,7 +26,7 @@ function getJSON(u){return new Promise((res,rej)=>{http.get(u,r=>{let d='';r.on(
    await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
    await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
    await sleep(250);};
- await click(0.36,0.42); await click(0.64,0.60);
+ await click(0.45,0.45); await click(0.50,0.47);
  await sleep(500);
  const s=await send('Page.captureScreenshot',{format:'png'});
  fs.writeFileSync(path.join(__dirname,'..','docs','screenshot.png'),Buffer.from(s.result.data,'base64'));

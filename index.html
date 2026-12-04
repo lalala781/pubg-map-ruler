@@ -84,6 +84,10 @@
             <span>ΔX <b id="distDx">—</b></span>
             <span>ΔY <b id="distDy">—</b></span>
           </div>
+          <div class="range-line" id="rangeLine" hidden>
+            <span class="pill" id="rangePill">射程内</span>
+            <span id="rangeText"></span>
+          </div>
           <div class="result-actions">
             <button class="btn" id="btnSwap" disabled>交换起终点</button>
             <button class="btn" id="btnClear" disabled>清除</button>
@@ -114,7 +118,6 @@
         <section class="card about">
           <div class="about-line">地图素材 © KRAFTON，来自 PUBG 官方 API 素材库。</div>
           <div class="about-line">密室点位为社区解包整理（PUBGIntel），版本更新后可能失效。</div>
-          <button class="link about-link" id="btnEdit">维护点位</button>
         </section>
       </aside>
     </main>
@@ -126,11 +129,16 @@
       <ol>
         <li>顶部切换地图（6 张 8×8 km）。</li>
         <li>在地图上点一下<b>起点</b>（你的位置），再点一下<b>终点</b>（目标位置），距离显示在右上角。</li>
+        <li>起点周围会显示 <b>半径 700m 射程圈</b>；超出时线段变红，并提示超出多少米。</li>
         <li>拖动两个圆点可微调；滚轮缩放、拖动平移。</li>
         <li>点击密室图钉查看说明，可一键设为起点或终点。</li>
         <li>快捷键：<kbd>G</kbd> 网格 · <kbd>S</kbd> 密室 · <kbd>R</kbd> 复位 · <kbd>Esc</kbd> 清除。</li>
       </ol>
       <p class="muted">距离按 8×8 km 地图边长换算，1 像素约等于 3.9 米，点击误差通常在 ±8 米内。</p>
+      <div class="help-foot">
+        <span class="muted">密室点位有偏差？</span>
+        <button class="link" id="btnEdit" type="button">维护点位</button>
+      </div>
       <button class="btn accent" value="close">知道了</button>
     </form>
   </dialog>

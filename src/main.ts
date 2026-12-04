@@ -73,6 +73,9 @@ let markerA: L.Marker | null = null;
 let markerB: L.Marker | null = null;
 let lineMain: L.Polyline | null = null;
 let lineDark: L.Polyline | null = null;
+let lineOut: L.Polyline | null = null;
+let rangeCircle: L.Circle | null = null;
+let farMarker: L.Marker | null = null;
 let pendingMarker: L.Marker | null = null;
 
 /* ============================== 小工具 ============================== */
@@ -107,6 +110,25 @@ function roomToPt(room: Room): Pt {
 function ptToCanon(pt: Pt): { x: number; y: number } {
   const info = state.map!;
   return { x: (pt.x * CANON_SIZE) / info.width, y: (pt.y * CANON_SIZE) / info.height };
+}
+
+const MORTAR_RANGE = 700;
+
+function rangeRadiusPx(info: MapInfo): number {
+  return (MORTAR_RANGE * info.width) / info.sizeM;
+}
+
+/** 把 A→B 在 700m 处切一刀，返回切点和是否超出 */
+function splitAtRange(a: Pt, b: Pt, info: MapInfo): { p: Pt; out: boolean; d: number } {
+  const d = distMeters(a, b, info);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const out = d > MORTAR_RANGE;
+  const p = out
+    ? { x: a.x + (dx * rangeRadiusPx(info)) / len, y: a.y + (dy * rangeRadiusPx(info)) / len }
+    : { x: b.x, y: b.y };
+  return { p, out, d };
 }
 
 function distMeters(a: Pt, b: Pt, info: MapInfo): number {
@@ -224,7 +246,9 @@ function initViewer(info: MapInfo): void {
   if (viewer) { viewer.remove(); viewer = null; }
   gridMinor = gridMajor = null;
   markerA = markerB = null;
-  lineMain = lineDark = null;
+  lineMain = lineDark = lineOut = null;
+  rangeCircle = null;
+  farMarker = null;
   pendingMarker = null;
 
   const token = ++state.loadToken;
@@ -362,13 +386,28 @@ function measureClick(pt: Pt): void {
 }
 
 function renderMeasure(): void {
-  if (!measureLayer || !viewer) return;
+  if (!measureLayer || !viewer || !state.map) return;
   measureLayer.clearLayers();
   markerA = markerB = null;
-  lineMain = lineDark = null;
+  lineMain = lineDark = lineOut = null;
+  rangeCircle = null;
+  farMarker = null;
   pendingMarker = null;
 
   if (!state.a) return;
+
+  // 700m 射程圈（半径 700m，不是直径）
+  rangeCircle = L.circle(imgToLatLng(state.a), {
+    radius: rangeRadiusPx(state.map),
+    color: '#ffb020',
+    weight: 1.5,
+    opacity: 0.8,
+    fillColor: '#ffb020',
+    fillOpacity: 0.05,
+    dashArray: '7 6',
+    interactive: false,
+  }).addTo(measureLayer);
+
   markerA = L.marker(imgToLatLng(state.a), {
     icon: dotIcon(),
     draggable: true,
@@ -388,12 +427,39 @@ function renderMeasure(): void {
 
   const la = imgToLatLng(state.a);
   const lb = imgToLatLng(state.b);
+  const split = splitAtRange(state.a, state.b, state.map);
+  const lp = imgToLatLng(split.p);
+
+  rangeCircle.setStyle(split.out
+    ? { color: '#ff5d5d', fillColor: '#ff5d5d' }
+    : { color: '#ffb020', fillColor: '#ffb020' });
+
   lineDark = L.polyline([la, lb], {
     color: '#05080a', weight: 7, opacity: 0.5, interactive: false,
   }).addTo(measureLayer);
-  lineMain = L.polyline([la, lb], {
+  lineMain = L.polyline([la, lp], {
     color: '#ffb020', weight: 2.5, opacity: 0.95, interactive: false,
   }).addTo(measureLayer);
+  lineOut = L.polyline([lp, lb], {
+    color: '#ff5d5d', weight: 2.5, opacity: split.out ? 0.95 : 0,
+    dashArray: '6 5', interactive: false,
+  }).addTo(measureLayer);
+
+  farMarker = L.marker(lp, {
+    icon: farIcon(),
+    opacity: split.out ? 1 : 0,
+    interactive: false,
+    zIndexOffset: 950,
+  }).addTo(measureLayer);
+}
+
+function farIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'far-wrap',
+    html: '<span class="far-label">最远可打</span>',
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
 }
 
 function bindDrag(marker: L.Marker, which: 'a' | 'b'): void {
@@ -410,11 +476,21 @@ function bindDrag(marker: L.Marker, which: 'a' | 'b'): void {
 }
 
 function updateGeometry(): void {
-  if (!state.a || !state.b || !lineMain || !lineDark) return;
+  if (!state.a || !state.map) return;
+  if (rangeCircle) rangeCircle.setLatLng(imgToLatLng(state.a));
+  if (!state.b) return;
+  const split = splitAtRange(state.a, state.b, state.map);
   const la = imgToLatLng(state.a);
   const lb = imgToLatLng(state.b);
-  lineMain.setLatLngs([la, lb]);
-  lineDark.setLatLngs([la, lb]);
+  const lp = imgToLatLng(split.p);
+  lineMain?.setLatLngs([la, lp]);
+  lineOut?.setLatLngs([lp, lb]);
+  lineOut?.setStyle({ opacity: split.out ? 0.95 : 0 });
+  farMarker?.setLatLng(lp);
+  farMarker?.setOpacity(split.out ? 1 : 0);
+  rangeCircle?.setStyle(split.out
+    ? { color: '#ff5d5d', fillColor: '#ff5d5d' }
+    : { color: '#ffb020', fillColor: '#ffb020' });
 }
 
 function dotIcon(): L.DivIcon {
@@ -454,6 +530,19 @@ function updatePanel(): void {
     $<HTMLButtonElement>('btnClear').disabled = false;
     $<HTMLButtonElement>('btnCopy').disabled = false;
     $('hint').classList.remove('show');
+
+    const rangeLine = $('rangeLine');
+    const pill = $('rangePill');
+    if (m <= MORTAR_RANGE) {
+      pill.className = 'pill ok';
+      pill.textContent = '射程内';
+      $('rangeText').textContent = `距 ${MORTAR_RANGE} m 上限还有 ${fmt(MORTAR_RANGE - m)} m`;
+    } else {
+      pill.className = 'pill bad';
+      pill.textContent = '超出射程';
+      $('rangeText').textContent = `超出 ${fmt(m - MORTAR_RANGE)} m，需要向前推进`;
+    }
+    rangeLine.hidden = false;
   } else {
     valueEl.textContent = '—';
     valueEl.classList.add('empty');
@@ -465,6 +554,7 @@ function updatePanel(): void {
     $<HTMLButtonElement>('btnSwap').disabled = true;
     $<HTMLButtonElement>('btnClear').disabled = !hasA;
     $<HTMLButtonElement>('btnCopy').disabled = true;
+    $('rangeLine').hidden = true;
 
     if (info && !a) {
       $('hintText').textContent = '点击地图选择起点';
@@ -751,7 +841,11 @@ function bindEvents(): void {
     if (typeof d.showModal === 'function') d.showModal();
     else d.setAttribute('open', '');
   });
-  $('btnEdit').addEventListener('click', toggleEdit);
+  $('btnEdit').addEventListener('click', () => {
+    const d = $('helpDialog') as HTMLDialogElement;
+    if (d.open) d.close();
+    toggleEdit();
+  });
   $('btnEditClose').addEventListener('click', toggleEdit);
   $('btnEditExport').addEventListener('click', exportRooms);
   $('btnEditReset').addEventListener('click', resetRooms);
