@@ -90,9 +90,13 @@ async function main() {
   await click(0.45, 0.45);
   await click(0.55, 0.55);
   report.distance = await ev(`({
-    value: document.getElementById('distValue').textContent,
-    bearing: document.getElementById('distBearing').textContent,
-    grid: document.getElementById('gridRef').textContent,
+    title: document.title,
+    ready: document.readyState,
+    hasDist: !!document.getElementById('distValue'),
+    value: document.getElementById('distValue') ? document.getElementById('distValue').textContent : null,
+    bearing: document.getElementById('distBearing') ? document.getElementById('distBearing').textContent : null,
+    a: window.__APP.state.a,
+    b: window.__APP.state.b,
   })`);
 
   // 移动端首屏（重新加载，确保 fitBounds 按移动端尺寸计算）

@@ -21,7 +21,7 @@
         </div>
         <div class="brand-txt">
           <div class="title">PUBG 地图测距</div>
-          <div class="subtitle">A → B 直线距离 · 8×8 km</div>
+          <div class="subtitle">直线距离 · 6 张 8×8 km 地图</div>
         </div>
       </div>
 
@@ -50,6 +50,7 @@
     <main class="main">
       <section class="stage">
         <div id="map" class="map"></div>
+        <div class="map-loading" id="mapLoading"><div class="spinner"></div><span>地图加载中…</span></div>
 
         <div class="map-hud">
           <div class="hud-chip" id="hudMap">加载中…</div>
@@ -59,7 +60,7 @@
 
         <div class="hint" id="hint">
           <span class="hint-dot"></span>
-          <span id="hintText">点击地图上的 A 点</span>
+          <span id="hintText">点击地图选择起点</span>
         </div>
 
         <div class="edit-banner" id="editBanner" hidden>
@@ -72,7 +73,7 @@
 
       <aside class="panel" id="panel">
         <section class="card result">
-          <div class="card-label">A → B 直线距离</div>
+          <div class="card-label">直线距离</div>
           <div class="distance" id="distance">
             <span class="value" id="distValue">—</span>
             <span class="unit">m</span>
@@ -84,32 +85,13 @@
             <span>ΔY <b id="distDy">—</b></span>
           </div>
           <div class="result-actions">
-            <button class="btn" id="btnSwap" disabled>交换 A/B</button>
+            <button class="btn" id="btnSwap" disabled>交换起终点</button>
             <button class="btn" id="btnClear" disabled>清除</button>
             <button class="btn accent" id="btnCopy" disabled>复制结果</button>
           </div>
         </section>
 
-        <section class="card coords">
-          <div class="card-head"><span>点位坐标</span><span class="muted" id="gridRef">—</span></div>
-          <div class="coord-row">
-            <span class="pin-badge a">A</span>
-            <span class="coord" id="coordA">未设置</span>
-          </div>
-          <div class="coord-row">
-            <span class="pin-badge b">B</span>
-            <span class="coord" id="coordB">未设置</span>
-          </div>
-        </section>
-
-        <section class="card secrets">
-          <div class="card-head">
-            <span>密室点位 <b id="secretCount" class="count">0</b></span>
-            <button class="link" id="btnEdit">维护</button>
-          </div>
-          <div class="secret-tools">
-            <input id="secretSearch" class="search" type="search" placeholder="搜索密室名称…" autocomplete="off" />
-          </div>
+        <section class="card edit-card" id="editCard" hidden>
           <div class="room-form" id="roomForm" hidden>
             <div class="room-form-head">
               <span id="rfTitle">新增密室</span>
@@ -127,13 +109,12 @@
             <input id="rfNote" class="search" placeholder="备注（可选）" />
             <button class="btn accent rf-save" id="rfSave">保存点位</button>
           </div>
-          <div class="secret-list" id="secretList"></div>
-          <div class="secret-empty" id="secretEmpty" hidden>这张图暂未收录密室点位</div>
         </section>
 
         <section class="card about">
           <div class="about-line">地图素材 © KRAFTON，来自 PUBG 官方 API 素材库。</div>
-          <div class="about-line">密室点位为社区解包整理（PUBGIntel），版本更新后可能失效；可在「维护」里自行修正、导出回写。</div>
+          <div class="about-line">密室点位为社区解包整理（PUBGIntel），版本更新后可能失效。</div>
+          <button class="link about-link" id="btnEdit">维护点位</button>
         </section>
       </aside>
     </main>
@@ -144,12 +125,12 @@
       <h2>怎么用</h2>
       <ol>
         <li>顶部切换地图（6 张 8×8 km）。</li>
-        <li>在地图上点一下 <b>A</b>（你的位置），再点一下 <b>B</b>（目标位置），距离立即显示。</li>
-        <li>拖动 A/B 图钉可微调；滚轮缩放、拖动平移。</li>
-        <li>点击密室图钉查看说明，可一键「设为 A / B」量距离。</li>
+        <li>在地图上点一下<b>起点</b>（你的位置），再点一下<b>终点</b>（目标位置），距离显示在右上角。</li>
+        <li>拖动两个圆点可微调；滚轮缩放、拖动平移。</li>
+        <li>点击密室图钉查看说明，可一键设为起点或终点。</li>
         <li>快捷键：<kbd>G</kbd> 网格 · <kbd>S</kbd> 密室 · <kbd>R</kbd> 复位 · <kbd>Esc</kbd> 清除。</li>
       </ol>
-      <p class="muted">距离按 8×8 km 地图边长换算，1 像素约等于 2 米，点击误差通常在 ±5 米内。</p>
+      <p class="muted">距离按 8×8 km 地图边长换算，1 像素约等于 3.9 米，点击误差通常在 ±8 米内。</p>
       <button class="btn accent" value="close">知道了</button>
     </form>
   </dialog>

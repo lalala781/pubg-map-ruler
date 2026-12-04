@@ -6,9 +6,9 @@
       "en": "Erangel",
       "sizeM": 8000,
       "image": "maps/erangel.webp",
-      "width": 4096,
-      "height": 4096,
-      "bytes": 2279528
+      "width": 2048,
+      "height": 2048,
+      "bytes": 549742
     },
     {
       "id": "miramar",
@@ -16,9 +16,9 @@
       "en": "Miramar",
       "sizeM": 8000,
       "image": "maps/miramar.webp",
-      "width": 4096,
-      "height": 4096,
-      "bytes": 3451366
+      "width": 2048,
+      "height": 2048,
+      "bytes": 889030
     },
     {
       "id": "taego",
@@ -26,9 +26,9 @@
       "en": "Taego",
       "sizeM": 8000,
       "image": "maps/taego.webp",
-      "width": 4096,
-      "height": 4096,
-      "bytes": 2477034
+      "width": 2048,
+      "height": 2048,
+      "bytes": 618598
     },
     {
       "id": "deston",
@@ -36,9 +36,9 @@
       "en": "Deston",
       "sizeM": 8000,
       "image": "maps/deston.webp",
-      "width": 4096,
-      "height": 4096,
-      "bytes": 2287608
+      "width": 2048,
+      "height": 2048,
+      "bytes": 690882
     },
     {
       "id": "rondo",
@@ -46,9 +46,9 @@
       "en": "Rondo",
       "sizeM": 8000,
       "image": "maps/rondo.webp",
-      "width": 4096,
-      "height": 4096,
-      "bytes": 4190548
+      "width": 2048,
+      "height": 2048,
+      "bytes": 1027042
     },
     {
       "id": "vikendi",
@@ -56,11 +56,11 @@
       "en": "Vikendi",
       "sizeM": 8000,
       "image": "maps/vikendi.webp",
-      "width": 4096,
-      "height": 4096,
-      "bytes": 2856834
+      "width": 2048,
+      "height": 2048,
+      "bytes": 753058
     }
   ],
-  "generatedAt": "2026-12-04T08:48:27.528Z",
+  "generatedAt": "2026-12-04T09:25:13.322Z",
   "lowRes": false
 }

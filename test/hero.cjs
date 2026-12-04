@@ -20,17 +20,13 @@ function getJSON(u){return new Promise((res,rej)=>{http.get(u,r=>{let d='';r.on(
  await ev(`(() => { window.dispatchEvent(new Event('resize')); })()`);
  // 用滚轮放大：在舞台中心滚 4 次
  const rect=await ev(`(()=>{const r=document.getElementById('map').getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}})()`);
- for(let i=0;i<2;i++){
-   await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:rect.x+rect.w/2,y:rect.y+rect.h/2,deltaX:0,deltaY:-240});
-   await sleep(120);
- }
  await sleep(400);
  // 量两处
  const click=async(fx,fy)=>{const x=rect.x+rect.w*fx,y=rect.y+rect.h*fy;
    await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
    await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
    await sleep(250);};
- await click(0.38,0.42); await click(0.62,0.60);
+ await click(0.36,0.42); await click(0.64,0.60);
  await sleep(500);
  const s=await send('Page.captureScreenshot',{format:'png'});
  fs.writeFileSync(path.join(__dirname,'..','docs','screenshot.png'),Buffer.from(s.result.data,'base64'));

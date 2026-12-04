@@ -23,12 +23,12 @@ const DATA = path.join(ROOT, 'public', 'data');
 
 /** 官方地图清单：id / 素材名 / 中文名 / 英文名 / 边长(米) / 输出最长边 */
 const MAPS = [
-  { id: 'erangel', asset: 'Erangel', name: '艾伦格', en: 'Erangel', sizeM: 8000, maxDim: 4096 },
-  { id: 'miramar', asset: 'Miramar', name: '米拉玛', en: 'Miramar', sizeM: 8000, maxDim: 4096 },
-  { id: 'taego', asset: 'Taego', name: '泰戈', en: 'Taego', sizeM: 8000, maxDim: 4096 },
-  { id: 'deston', asset: 'Deston', name: '德斯顿', en: 'Deston', sizeM: 8000, maxDim: 4096 },
-  { id: 'rondo', asset: 'Rondo', name: '荣都', en: 'Rondo', sizeM: 8000, maxDim: 4096 },
-  { id: 'vikendi', asset: 'Vikendi', name: '维寒迪', en: 'Vikendi', sizeM: 8000, maxDim: 4096 },
+  { id: 'erangel', asset: 'Erangel', name: '艾伦格', en: 'Erangel', sizeM: 8000, maxDim: 2048 },
+  { id: 'miramar', asset: 'Miramar', name: '米拉玛', en: 'Miramar', sizeM: 8000, maxDim: 2048 },
+  { id: 'taego', asset: 'Taego', name: '泰戈', en: 'Taego', sizeM: 8000, maxDim: 2048 },
+  { id: 'deston', asset: 'Deston', name: '德斯顿', en: 'Deston', sizeM: 8000, maxDim: 2048 },
+  { id: 'rondo', asset: 'Rondo', name: '荣都', en: 'Rondo', sizeM: 8000, maxDim: 2048 },
+  { id: 'vikendi', asset: 'Vikendi', name: '维寒迪', en: 'Vikendi', sizeM: 8000, maxDim: 2048 },
 ];
 
 const LOW = process.argv.includes('--low');
@@ -80,7 +80,7 @@ async function download(m) {
 
 async function processMap(m) {
   const src = await download(m);
-  const target = Math.min(m.maxDim, 4096);
+  const target = Math.min(m.maxDim, 2048);
   const img = sharp(src, { limitInputPixels: false });
   const meta = await img.metadata();
   const width = LOW ? meta.width : Math.min(target, meta.width);

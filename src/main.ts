@@ -69,12 +69,10 @@ let gridMinor: L.Polyline | null = null;
 let gridMajor: L.Polyline | null = null;
 let measureLayer: L.LayerGroup | null = null;
 let secretLayer: L.LayerGroup | null = null;
-const secretMarkers = new Map<string, L.Marker>();
 let markerA: L.Marker | null = null;
 let markerB: L.Marker | null = null;
 let lineMain: L.Polyline | null = null;
 let lineDark: L.Polyline | null = null;
-let badge: L.Marker | null = null;
 let pendingMarker: L.Marker | null = null;
 
 /* ============================== 小工具 ============================== */
@@ -98,6 +96,17 @@ function toast(msg: string, kind: 'ok' | 'err' | '' = ''): void {
 
 function scaleOf(info: MapInfo): { mx: number; my: number } {
   return { mx: info.sizeM / info.width, my: info.sizeM / info.height };
+}
+
+/** 密室坐标统一以 4096px 底图为基准，底图换成 2048 时自动换算 */
+const CANON_SIZE = 4096;
+function roomToPt(room: Room): Pt {
+  const info = state.map!;
+  return { x: (room.x * info.width) / CANON_SIZE, y: (room.y * info.height) / CANON_SIZE };
+}
+function ptToCanon(pt: Pt): { x: number; y: number } {
+  const info = state.map!;
+  return { x: (pt.x * CANON_SIZE) / info.width, y: (pt.y * CANON_SIZE) / info.height };
 }
 
 function distMeters(a: Pt, b: Pt, info: MapInfo): number {
@@ -201,12 +210,11 @@ async function selectMap(id: string): Promise<void> {
   }
   $('map').style.opacity = '0.35';
   $('hudMap').innerHTML = `${info.name} · <b>8×8 km</b>`;
-  $('hudScale').innerHTML = `图源 ${info.width}² · <b>${(info.sizeM / info.width).toFixed(2)}</b> m/px`;
+  $('hudScale').innerHTML = `<b>${(info.sizeM / info.width).toFixed(2)}</b> m/px · ${info.width}px 底图`;
 
   initViewer(info);
   await loadRooms(info.id);
   renderSecretLayer();
-  renderSecretList();
   renderMeasure();
   updatePanel();
   updateEditUI();
@@ -214,10 +222,9 @@ async function selectMap(id: string): Promise<void> {
 
 function initViewer(info: MapInfo): void {
   if (viewer) { viewer.remove(); viewer = null; }
-  secretMarkers.clear();
   gridMinor = gridMajor = null;
   markerA = markerB = null;
-  lineMain = lineDark = badge = null;
+  lineMain = lineDark = null;
   pendingMarker = null;
 
   const token = ++state.loadToken;
@@ -244,15 +251,24 @@ function initViewer(info: MapInfo): void {
   if (gp) { gp.style.zIndex = '450'; gp.style.pointerEvents = 'none'; }
 
   const bounds = L.latLngBounds([0, 0], [info.height, info.width]);
+  $('mapLoading').classList.add('show');
   const overlay = L.imageOverlay(info.image, bounds, { className: 'map-image' }).addTo(map);
-  overlay.on('load', () => {
+  const imgEl = overlay.getElement();
+  if (imgEl) {
+    imgEl.setAttribute('fetchpriority', 'high');
+    (imgEl as HTMLImageElement).decoding = 'async';
+  }
+  const hideLoading = (): void => {
     if (token !== state.loadToken) return;
     $('map').style.opacity = '1';
-  });
+    $('mapLoading').classList.remove('show');
+  };
+  overlay.on('load', hideLoading);
   overlay.on('error', () => {
-    $('map').style.opacity = '1';
+    hideLoading();
     toast('地图图片加载失败，请检查 public/maps', 'err');
   });
+  window.setTimeout(hideLoading, 8000);
 
   map.fitBounds(bounds, { padding: [12, 12] });
   const fitted = map.getZoom();
@@ -349,12 +365,12 @@ function renderMeasure(): void {
   if (!measureLayer || !viewer) return;
   measureLayer.clearLayers();
   markerA = markerB = null;
-  lineMain = lineDark = badge = null;
+  lineMain = lineDark = null;
   pendingMarker = null;
 
   if (!state.a) return;
   markerA = L.marker(imgToLatLng(state.a), {
-    icon: pinIcon('A'),
+    icon: dotIcon(),
     draggable: true,
     zIndexOffset: 1000,
     autoPan: true,
@@ -363,7 +379,7 @@ function renderMeasure(): void {
 
   if (!state.b) return;
   markerB = L.marker(imgToLatLng(state.b), {
-    icon: pinIcon('B'),
+    icon: dotIcon(),
     draggable: true,
     zIndexOffset: 1000,
     autoPan: true,
@@ -377,12 +393,6 @@ function renderMeasure(): void {
   }).addTo(measureLayer);
   lineMain = L.polyline([la, lb], {
     color: '#ffb020', weight: 2.5, opacity: 0.95, interactive: false,
-  }).addTo(measureLayer);
-  badge = L.marker(midLatLng(la, lb), {
-    icon: distIcon(),
-    interactive: false,
-    zIndexOffset: 900,
-    keyboard: false,
   }).addTo(measureLayer);
 }
 
@@ -399,40 +409,20 @@ function bindDrag(marker: L.Marker, which: 'a' | 'b'): void {
   });
 }
 
-function midLatLng(a: L.LatLng, b: L.LatLng): L.LatLng {
-  return L.latLng((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
-}
-
 function updateGeometry(): void {
-  if (!state.a || !state.b || !lineMain || !lineDark || !badge) return;
+  if (!state.a || !state.b || !lineMain || !lineDark) return;
   const la = imgToLatLng(state.a);
   const lb = imgToLatLng(state.b);
   lineMain.setLatLngs([la, lb]);
   lineDark.setLatLngs([la, lb]);
-  badge.setLatLng(midLatLng(la, lb));
-  badge.setIcon(distIcon());
 }
 
-function pinIcon(label: 'A' | 'B'): L.DivIcon {
+function dotIcon(): L.DivIcon {
   return L.divIcon({
-    className: `pin-${label.toLowerCase()}`,
-    html: label,
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
-  });
-}
-
-function distIcon(): L.DivIcon {
-  if (!state.map || !state.a || !state.b) {
-    return L.divIcon({ className: 'dist-badge-wrap', html: '', iconSize: [0, 0] });
-  }
-  const m = distMeters(state.a, state.b, state.map);
-  const cells = m / 100;
-  return L.divIcon({
-    className: 'dist-badge-wrap',
-    html: `<div class="dist-badge"><b>${fmt(m)} m</b><small>${cells.toFixed(1)} 格</small></div>`,
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
+    className: 'measure-dot',
+    html: '',
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
   });
 }
 
@@ -460,11 +450,6 @@ function updatePanel(): void {
     $('distBearing').textContent = `${dirName(deg)} ${Math.round(deg)}°`;
     $('distDx').textContent = `${fmt(Math.abs((b.x - a.x) * mx))} m`;
     $('distDy').textContent = `${fmt(Math.abs((b.y - a.y) * my))} m`;
-    $('gridRef').textContent = `${gridRef(a, info)} → ${gridRef(b, info)}`;
-    $('coordA').textContent = coordText(a, info);
-    $('coordB').textContent = coordText(b, info);
-    $('coordA').classList.remove('empty');
-    $('coordB').classList.remove('empty');
     $<HTMLButtonElement>('btnSwap').disabled = false;
     $<HTMLButtonElement>('btnClear').disabled = false;
     $<HTMLButtonElement>('btnCopy').disabled = false;
@@ -477,38 +462,20 @@ function updatePanel(): void {
     $('distBearing').textContent = '—';
     $('distDx').textContent = '—';
     $('distDy').textContent = '—';
-    $('gridRef').textContent = '—';
     $<HTMLButtonElement>('btnSwap').disabled = true;
     $<HTMLButtonElement>('btnClear').disabled = !hasA;
     $<HTMLButtonElement>('btnCopy').disabled = true;
 
-    if (info && a) {
-      $('coordA').textContent = `${coordText(a, info)} · ${gridRef(a, info)}`;
-      $('coordA').classList.remove('empty');
-    } else {
-      $('coordA').textContent = '未设置';
-      $('coordA').classList.add('empty');
-    }
-    if (info && b) {
-      $('coordB').textContent = `${coordText(b, info)} · ${gridRef(b, info)}`;
-      $('coordB').classList.remove('empty');
-    } else {
-      $('coordB').textContent = '未设置';
-      $('coordB').classList.add('empty');
-    }
-
     if (info && !a) {
-      $('hintText').textContent = '点击地图上的 A 点';
+      $('hintText').textContent = '点击地图选择起点';
       $('hint').classList.add('show');
     } else if (info && a && !b) {
-      $('hintText').textContent = '再点一下目标 B 点';
+      $('hintText').textContent = '再点一下终点';
       $('hint').classList.add('show');
     } else {
       $('hint').classList.remove('show');
     }
   }
-
-  renderSecretList();
 }
 
 /* ============================== 密室 ============================== */
@@ -537,16 +504,15 @@ function saveRooms(): void {
 function renderSecretLayer(): void {
   if (!secretLayer || !state.map) return;
   secretLayer.clearLayers();
-  secretMarkers.clear();
   if (!state.showSecrets) return;
 
   for (const room of state.rooms) {
-    const marker = L.marker(imgToLatLng(room), {
+    const marker = L.marker(imgToLatLng(roomToPt(room)), {
       icon: L.divIcon({
         className: 'secret-pin-wrap',
         html: `<div class="secret-pin type-${room.type}"><span>${roomSvg(room.type)}</span></div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 24],
+        iconSize: [20, 20],
+        iconAnchor: [10, 20],
       }),
       title: room.name,
       draggable: state.editMode,
@@ -554,14 +520,13 @@ function renderSecretLayer(): void {
     }).addTo(secretLayer);
 
     if (state.editMode) {
-      marker.on('click', () => openRoomForm({ x: room.x, y: room.y }, room));
+      marker.on('click', () => openRoomForm(roomToPt(room), room));
       marker.on('dragend', () => {
-        const pt = latLngToImg(marker.getLatLng());
-        room.x = pt.x;
-        room.y = pt.y;
+        const c = ptToCanon(latLngToImg(marker.getLatLng()));
+        room.x = c.x;
+        room.y = c.y;
         saveRooms();
         toast(`已移动「${room.name}」`, 'ok');
-        renderSecretList();
       });
     } else {
       marker.bindPopup(popupHtml(room), {
@@ -573,7 +538,6 @@ function renderSecretLayer(): void {
       marker.on('popupopen', (e) => bindPopupActions(e.popup!, room));
     }
 
-    secretMarkers.set(room.id, marker);
   }
 }
 
@@ -585,8 +549,8 @@ function popupHtml(room: Room): string {
     <div class="pop-type ${room.type}">${TYPE_LABEL[room.type]}${conf}</div>
     ${note}
     <div class="pop-actions">
-      <button data-act="a">设为 A</button>
-      <button data-act="b">设为 B</button>
+      <button data-act="a">设为起点</button>
+      <button data-act="b">设为终点</button>
       <button data-act="copy">复制坐标</button>
     </div>`;
 }
@@ -597,10 +561,11 @@ function bindPopupActions(popup: L.Popup, room: Room): void {
   el.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const act = btn.dataset.act;
-      if (act === 'a') { state.a = { x: room.x, y: room.y }; }
-      else if (act === 'b') { state.b = { x: room.x, y: room.y }; }
+      if (act === 'a') { state.a = roomToPt(room); }
+      else if (act === 'b') { state.b = roomToPt(room); }
       else if (act === 'copy') {
-        void navigator.clipboard?.writeText(`${room.name} · X ${Math.round(room.x)} / Y ${Math.round(room.y)}`).then(
+        const txt = state.map ? coordText(roomToPt(room), state.map) : '';
+        void navigator.clipboard?.writeText(`${room.name} · ${txt}`).then(
           () => toast('坐标已复制', 'ok'),
           () => toast('复制失败', 'err'),
         );
@@ -609,71 +574,23 @@ function bindPopupActions(popup: L.Popup, room: Room): void {
       viewer?.closePopup();
       renderMeasure();
       updatePanel();
-      toast(act === 'a' ? `已设为 A：${room.name}` : `已设为 B：${room.name}`, 'ok');
+      toast(act === 'a' ? `已设为起点：${room.name}` : `已设为终点：${room.name}`, 'ok');
     });
   });
-}
-
-function renderSecretList(): void {
-  const input = $('secretSearch') as HTMLInputElement;
-  const q = input.value.trim().toLowerCase();
-  const list = $('secretList');
-  const info = state.map;
-  const a = state.a;
-  const filtered = state.rooms.filter((r) => {
-    if (!q) return true;
-    return `${r.name} ${r.note || ''}`.toLowerCase().includes(q);
-  });
-
-  list.innerHTML = '';
-  $('secretCount').textContent = String(state.rooms.length);
-  $('secretEmpty').hidden = state.rooms.length !== 0;
-
-  const emptySearch = filtered.length === 0 && state.rooms.length > 0;
-  if (emptySearch) {
-    const d = document.createElement('div');
-    d.className = 'secret-empty';
-    d.textContent = '没有匹配的密室';
-    list.appendChild(d);
-    return;
-  }
-
-  for (const room of filtered) {
-    const row = document.createElement('button');
-    row.className = 'secret-row';
-    row.dataset.id = room.id;
-    const dist = (info && a) ? Math.round(distMeters(a, { x: room.x, y: room.y }, info)) : null;
-    row.innerHTML = `
-      <span class="dot ${room.type}"></span>
-      <span class="name">${escapeHtml(room.name)}</span>
-      <span class="type">${TYPE_LABEL[room.type]}</span>
-      ${dist !== null ? `<span class="dist">${fmt(dist)} m</span>` : ''}`;
-    row.addEventListener('click', () => focusRoom(room));
-    list.appendChild(row);
-  }
-}
-
-function focusRoom(room: Room): void {
-  if (!viewer) return;
-  const target = imgToLatLng(room);
-  viewer.flyTo(target, Math.max(viewer.getZoom(), 0), { duration: 0.45 });
-  const marker = secretMarkers.get(room.id);
-  if (marker) {
-    window.setTimeout(() => {
-      if (state.editMode) openRoomForm({ x: room.x, y: room.y }, room);
-      else marker.openPopup();
-    }, 460);
-  }
 }
 
 /* ============================== 维护模式 ============================== */
 
 function updateEditUI(): void {
   $('editBanner').hidden = !state.editMode;
-  $('btnEdit').textContent = state.editMode ? '退出维护' : '维护';
+  $('btnEdit').textContent = state.editMode ? '退出维护' : '维护点位';
   $('btnEdit').classList.toggle('active', state.editMode);
   const mapEl = $('map');
   mapEl.classList.toggle('editing', state.editMode);
+  if (!state.editMode) {
+    $('editCard').hidden = true;
+    $('roomForm').hidden = true;
+  }
 }
 
 function toggleEdit(): void {
@@ -689,6 +606,7 @@ function toggleEdit(): void {
 function openRoomForm(pt: Pt, room?: Room): void {
   state.pending = { x: pt.x, y: pt.y, room };
   showPendingMarker(pt, !!room);
+  $('editCard').hidden = false;
   const form = $('roomForm');
   form.hidden = false;
   ($('rfName') as HTMLInputElement).value = room?.name || '';
@@ -703,6 +621,8 @@ function openRoomForm(pt: Pt, room?: Room): void {
 
 function hideRoomForm(): void {
   $('roomForm').hidden = true;
+  const card = document.getElementById('editCard');
+  if (card) card.hidden = true;
   state.pending = null;
   clearPendingMarker();
 }
@@ -735,18 +655,19 @@ function saveRoomForm(): void {
   const type = ($('rfType') as HTMLSelectElement).value as RoomType;
   const note = ($('rfNote') as HTMLInputElement).value.trim();
 
+  const c = ptToCanon({ x: p.x, y: p.y });
   if (p.room) {
     p.room.name = name;
     p.room.type = type;
     p.room.note = note;
-    p.room.x = p.x;
-    p.room.y = p.y;
+    p.room.x = c.x;
+    p.room.y = c.y;
     toast('已更新点位', 'ok');
   } else {
     state.rooms.push({
       id: `custom-${Date.now().toString(36)}`,
       name, type, note,
-      x: p.x, y: p.y,
+      x: c.x, y: c.y,
       custom: true,
       confidence: 'medium',
     });
@@ -755,7 +676,6 @@ function saveRoomForm(): void {
   saveRooms();
   hideRoomForm();
   renderSecretLayer();
-  renderSecretList();
 }
 
 function deleteRoom(): void {
@@ -765,7 +685,6 @@ function deleteRoom(): void {
   saveRooms();
   hideRoomForm();
   renderSecretLayer();
-  renderSecretList();
   toast('已删除点位', 'ok');
 }
 
@@ -788,7 +707,6 @@ function resetRooms(): void {
   localStorage.removeItem(`pmr:rooms:${state.map.id}`);
   void loadRooms(state.map.id).then(() => {
     renderSecretLayer();
-    renderSecretList();
     toast('已恢复默认数据', 'ok');
   });
 }
@@ -822,7 +740,7 @@ function bindEvents(): void {
   $('btnCopy').addEventListener('click', () => {
     if (!state.map || !state.a || !state.b) return;
     const m = distMeters(state.a, state.b, state.map);
-    const text = `PUBG 测距 · ${state.map.name}：A→B ${fmt(m)} m（${(m / 100).toFixed(1)} 格）\nA: ${coordText(state.a, state.map)} (${gridRef(state.a, state.map)})\nB: ${coordText(state.b, state.map)} (${gridRef(state.b, state.map)})`;
+    const text = `PUBG 测距 · ${state.map.name}：${fmt(m)} m（${(m / 100).toFixed(1)} 格）\n起点: ${coordText(state.a, state.map)} (${gridRef(state.a, state.map)})\n终点: ${coordText(state.b, state.map)} (${gridRef(state.b, state.map)})`;
     void navigator.clipboard?.writeText(text).then(
       () => toast('结果已复制', 'ok'),
       () => toast('复制失败，请手动选择', 'err'),
@@ -833,7 +751,6 @@ function bindEvents(): void {
     if (typeof d.showModal === 'function') d.showModal();
     else d.setAttribute('open', '');
   });
-  $('secretSearch').addEventListener('input', () => renderSecretList());
   $('btnEdit').addEventListener('click', toggleEdit);
   $('btnEditClose').addEventListener('click', toggleEdit);
   $('btnEditExport').addEventListener('click', exportRooms);
