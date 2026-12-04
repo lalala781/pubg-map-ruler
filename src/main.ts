@@ -56,7 +56,7 @@ const state = {
   maps: [] as MapInfo[],
   map: null as MapInfo | null,
   rooms: [] as Room[],
-  showGrid: true,
+  showGrid: false,
   showSecrets: true,
   editMode: false,
   a: null as Pt | null,
