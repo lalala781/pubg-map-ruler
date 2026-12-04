@@ -400,8 +400,8 @@ function renderMeasure(): void {
   rangeCircle = L.circle(imgToLatLng(state.a), {
     radius: rangeRadiusPx(state.map),
     color: '#ffb020',
-    weight: 1.5,
-    opacity: 0.8,
+    weight: 1.1,
+    opacity: 0.7,
     fillColor: '#ffb020',
     fillOpacity: 0.05,
     dashArray: '7 6',
@@ -435,13 +435,13 @@ function renderMeasure(): void {
     : { color: '#ffb020', fillColor: '#ffb020' });
 
   lineDark = L.polyline([la, lb], {
-    color: '#05080a', weight: 7, opacity: 0.5, interactive: false,
+    color: '#05080a', weight: 4.5, opacity: 0.35, interactive: false,
   }).addTo(measureLayer);
   lineMain = L.polyline([la, lp], {
-    color: '#ffb020', weight: 2.5, opacity: 0.95, interactive: false,
+    color: '#ffb020', weight: 1.6, opacity: 0.95, interactive: false,
   }).addTo(measureLayer);
   lineOut = L.polyline([lp, lb], {
-    color: '#ff5d5d', weight: 2.5, opacity: split.out ? 0.95 : 0,
+    color: '#ff5d5d', weight: 1.6, opacity: split.out ? 0.95 : 0,
     dashArray: '6 5', interactive: false,
   }).addTo(measureLayer);
 
@@ -496,9 +496,10 @@ function updateGeometry(): void {
 function dotIcon(): L.DivIcon {
   return L.divIcon({
     className: 'measure-dot',
-    html: '',
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
+    html: '<span class="measure-dot-inner"></span>',
+    // 视觉上 10px，但保留 26px 的命中区域，方便拖终点
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
   });
 }
 
