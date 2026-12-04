@@ -527,9 +527,7 @@ function updatePanel(): void {
     $('distBearing').textContent = `${dirName(deg)} ${Math.round(deg)}°`;
     $('distDx').textContent = `${fmt(Math.abs((b.x - a.x) * mx))} m`;
     $('distDy').textContent = `${fmt(Math.abs((b.y - a.y) * my))} m`;
-    $<HTMLButtonElement>('btnSwap').disabled = false;
     $<HTMLButtonElement>('btnClear').disabled = false;
-    $<HTMLButtonElement>('btnCopy').disabled = false;
     $('hint').classList.remove('show');
 
     const rangeLine = $('rangeLine');
@@ -552,9 +550,7 @@ function updatePanel(): void {
     $('distBearing').textContent = '—';
     $('distDx').textContent = '—';
     $('distDy').textContent = '—';
-    $<HTMLButtonElement>('btnSwap').disabled = true;
     $<HTMLButtonElement>('btnClear').disabled = !hasA;
-    $<HTMLButtonElement>('btnCopy').disabled = true;
     $('rangeLine').hidden = true;
 
     if (info && !a) {
@@ -822,20 +818,6 @@ function bindEvents(): void {
   $('btnClear').addEventListener('click', () => {
     state.a = null; state.b = null;
     renderMeasure(); updatePanel();
-  });
-  $('btnSwap').addEventListener('click', () => {
-    if (!state.a || !state.b) return;
-    const t = state.a; state.a = state.b; state.b = t;
-    renderMeasure(); updatePanel();
-  });
-  $('btnCopy').addEventListener('click', () => {
-    if (!state.map || !state.a || !state.b) return;
-    const m = distMeters(state.a, state.b, state.map);
-    const text = `PUBG 测距 · ${state.map.name}：${fmt(m)} m（${(m / 100).toFixed(1)} 格）\n起点: ${coordText(state.a, state.map)} (${gridRef(state.a, state.map)})\n终点: ${coordText(state.b, state.map)} (${gridRef(state.b, state.map)})`;
-    void navigator.clipboard?.writeText(text).then(
-      () => toast('结果已复制', 'ok'),
-      () => toast('复制失败，请手动选择', 'err'),
-    );
   });
   $('btnHelp').addEventListener('click', () => {
     const d = $('helpDialog') as HTMLDialogElement;
